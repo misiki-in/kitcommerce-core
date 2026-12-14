@@ -338,7 +338,8 @@ class ProductState {
 		browser && (await storeProductToRecentlyViewed({ product: page.data?.product, variant: this.selectedVariant }))
 
 		this.isLoading = false
-		this.relatedProducts = await productService.listRelatedProducts({ page: 1, categoryId: page.data?.product?.categoryId })
+		// The related products are not fetched here: the effect in the constructor already does,
+		// on the first render and again whenever the page data changes.
 		fireGTagEvent('view_item', { ...page.data.product, qty: 1 })
 	}
 
@@ -349,7 +350,12 @@ class ProductState {
 				this.selectedVariant = page.data?.product?.variants.find((v) => v.id === variantId) || page.data?.product?.variants[0]
 			} else {
 				this.selectedVariant = page.data?.product?.variants?.find((v) => v.title == 'default') || page.data?.product?.variants[0]
-				goto(`?variant_id=${this.selectedVariant?.id || ''}`, { replaceState: true, noScroll: true })
+				// Only the address changes, so a shared or reloaded link opens this variant. A goto here was
+				// a second navigation as the page opened: the layout load ran again, the page re-rendered
+				// and this mount ran twice. The variant is already chosen, so nothing needs to load.
+				// SvelteKit's own entry state is kept, so back and forward behave as they did; a
+				// later goto (a variant pick) resolves against this address as before.
+				history.replaceState(history.state, '', `?variant_id=${this.selectedVariant?.id || ''}`)
 			}
 		}
 		if (!this.selectedVariant) console.error("Failed to select a variant")
