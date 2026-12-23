@@ -22,6 +22,7 @@ export * from './seo.js'
 // `debounce` is re-exported explicitly further down; only validations was missing.
 export * from './validations.js'
 export * from './states.js'
+export * from './delivery-estimate.js'
 
 export function cn(...inputs: ClassValue[]) {
 	return twMerge(clsx(inputs))
