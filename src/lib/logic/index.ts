@@ -1,5 +1,6 @@
 export * from './youtube.helper.ts'
 export * from './products.helper.ts'
 export * from './variants.helper.ts'
+export * from './default-variant.helper.ts'
 export * from './wishlist.helper.ts'
 export * from './useViewPort.ts'
