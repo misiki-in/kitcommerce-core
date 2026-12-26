@@ -2,7 +2,7 @@ import { browser } from '$app/environment'
 import { afterNavigate, goto } from '$app/navigation'
 import { page } from '$app/state'
 import type { CarouselAPI } from '$lib/types/index.js'
-import { storeProductToRecentlyViewed, findVariantWithOptionValue, findClosestAggregationProduct, addPendingWishlistAction } from '$lib/logic/index.js'
+import { storeProductToRecentlyViewed, findVariantWithOptionValue, findClosestAggregationProduct, addPendingWishlistAction, pickInitialVariant } from '$lib/logic/index.js'
 import { getUserState, getCartState, getWishlistState, getProductKey } from '$lib/stores/index.js'
 import { deepCopy, fireGTagEvent, imageUrls, variesByProperty } from '$lib/utils/index.js'
 import { meilisearchService, productService, reviewService, wishlistService } from '$lib/services/index.js'
@@ -347,9 +347,10 @@ class ProductState {
 		if (page.data?.product?.variants?.length) {
 			const variantId = page.url.searchParams.get('variant_id')
 			if (variantId && variantId !== '') {
-				this.selectedVariant = page.data?.product?.variants.find((v) => v.id === variantId) || page.data?.product?.variants[0]
+				this.selectedVariant = pickInitialVariant(page.data?.product, variantId)
 			} else {
-				this.selectedVariant = page.data?.product?.variants?.find((v) => v.title == 'default') || page.data?.product?.variants[0]
+				// The seller's option order, not the order the variants were created in (see pickInitialVariant).
+				this.selectedVariant = pickInitialVariant(page.data?.product)
 				// Only the address changes, so a shared or reloaded link opens this variant. A goto here was
 				// a second navigation as the page opened: the layout load ran again, the page re-rendered
 				// and this mount ran twice. The variant is already chosen, so nothing needs to load.
@@ -495,17 +496,9 @@ class ProductState {
 	setInitialSelectedVariant = () => {
 		if (page.data?.product?.variants?.length) {
 			const variantId = page.url.searchParams.get('variant_id')
-			const variants = page.data?.product?.variants
-			if (variantId) {
-				this.selectedVariant = variants.find((v) => v.id === variantId)
-			} else {
-				this.selectedVariant = variants?.find((v) => v.title !== 'default')
-			}
-			// Fallback: never leave selectedVariant undefined (e.g. a deep-linked variant_id that
-			// matches no variant), otherwise selectVariant -> findVariantWithOptionValue throws.
-			if (!this.selectedVariant) {
-				this.selectedVariant = variants?.find((v) => v.title === 'default') || variants?.[0]
-			}
+			// Never undefined while there are variants (an unknown variant_id falls back too), otherwise
+			// selectVariant -> findVariantWithOptionValue throws.
+			this.selectedVariant = pickInitialVariant(page.data?.product, variantId)
 		}
 	}
 
